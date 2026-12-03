@@ -12,6 +12,20 @@ if ( ! class_exists( 'Viabill_Connector' ) ) {
   class Viabill_Connector {
 
     /**
+     * Order meta key holding the transaction ID sent to ViaBill at checkout.
+     *
+     * @var string
+     */
+    const TRANSACTION_ID_META_KEY = '_viabill_transaction_id';
+
+    /**
+     * Order meta key holding the order number sent to ViaBill at checkout.
+     *
+     * @var string
+     */
+    const ORDER_NUMBER_META_KEY = '_viabill_order_number';
+
+    /**
      * Contains base URLs for the API.
      * Test URL: https://secure-test.viabill.com
      *
@@ -564,22 +578,75 @@ if ( ! class_exists( 'Viabill_Connector' ) ) {
      */
     public function get_unique_transaction_id( $order, $use_deprecated_id = false ) {
       if ( $use_deprecated_id ) {
-        $transaction_id = $order->get_order_key();
-      } else {
-        $transaction_id = 'OrdNum_'. trim( str_replace( '#', '', $order->get_order_number() ) );
+        return $order->get_order_key();
       }
-    
-      return $transaction_id;
+
+      $stored = $order->get_meta( self::TRANSACTION_ID_META_KEY );
+      if ( '' !== (string) $stored ) {
+        return (string) $stored;
+      }
+
+      return $this->build_transaction_id( $order );
     }
 
+    /**
+     * Return the order number sent to ViaBill. If $use_deprecated_id set to
+     * true, return the order key used in versions prior to 1.0.5.
+     *
+     * @param  WC_Order $order
+     * @param  boolean  $use_deprecated_id Defaults to false.
+     * @return string
+     */
     public function get_order_number($order, $use_deprecated_id = false ) {
-      if ( $use_deprecated_id ) { 
-        $order_id = $order->get_order_key();
-      } else {
-        $order_id = $order->get_order_number();
+      if ( $use_deprecated_id ) {
+        return $order->get_order_key();
       }
-      
-      return $order_id;      
+
+      $stored = $order->get_meta( self::ORDER_NUMBER_META_KEY );
+      if ( '' !== (string) $stored ) {
+        return (string) $stored;
+      }
+
+      return $order->get_order_number();
+    }
+
+    /**
+     * Store the transaction ID and order number that are sent to ViaBill at
+     * checkout, unless they are already stored.
+     *
+     * Later calls (callback signature check, capture, refund, cancel, status)
+     * then use the same values, even if the displayed order number changes
+     * afterwards, for example by a sequential order number plugin.
+     *
+     * @param  WC_Order $order
+     * @return void
+     */
+    public function store_checkout_ids( $order ) {
+      $changed = false;
+
+      if ( '' === (string) $order->get_meta( self::TRANSACTION_ID_META_KEY ) ) {
+        $order->update_meta_data( self::TRANSACTION_ID_META_KEY, $this->build_transaction_id( $order ) );
+        $changed = true;
+      }
+
+      if ( '' === (string) $order->get_meta( self::ORDER_NUMBER_META_KEY ) ) {
+        $order->update_meta_data( self::ORDER_NUMBER_META_KEY, (string) $order->get_order_number() );
+        $changed = true;
+      }
+
+      if ( $changed ) {
+        $order->save();
+      }
+    }
+
+    /**
+     * Build the transaction ID from the order's current order number.
+     *
+     * @param  WC_Order $order
+     * @return string
+     */
+    private function build_transaction_id( $order ) {
+      return 'OrdNum_' . trim( str_replace( '#', '', $order->get_order_number() ) );
     }
 
     /**

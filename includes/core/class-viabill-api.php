@@ -134,6 +134,12 @@ if ( ! class_exists( 'Viabill_API' ) ) {
     /**
      * Check if local signature matches with one from ViaBill ($params).
      *
+     * The transaction ID and order number come from the values stored on the
+     * order at checkout (see Viabill_Connector::store_checkout_ids()), so a
+     * later change of the order number does not break the check. Orders
+     * created before those values were stored fall back to the current order
+     * number.
+     *
      * @param  WC_Order  $order
      * @param  array     $params
      * @param  boolean   $use_deprecated_id Defaults to false.

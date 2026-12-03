@@ -645,6 +645,9 @@ if ( ! class_exists( 'Viabill_Payment_Gateway' ) ) {
         }
 
         // ── Build payment parameters ─────────────────────────────────────────
+        // Fix the transaction ID and order number on first checkout so the
+        // callback signature check uses the same values ViaBill received.
+        $this->connector->store_checkout_ids( $order );
         $transaction   = $this->connector->get_unique_transaction_id( $order );
         $order_amount  = $this->format_amount($order->get_total());        
         $order_number = $this->connector->get_order_number( $order );
@@ -1818,8 +1821,11 @@ if ( ! class_exists( 'Viabill_Try_Payment_Gateway' ) ) {
         $order->save();
       }
 
+      // Fix the transaction ID and order number on first checkout so the
+      // callback signature check uses the same values ViaBill received.
+      $this->connector->store_checkout_ids( $order );
       $transaction = $this->connector->get_unique_transaction_id( $order );
-      $order_amount = $this->format_amount($order->get_total()); 
+      $order_amount = $this->format_amount($order->get_total());
       $order_number = $this->connector->get_order_number( $order );
       
       $success_url = $order->get_checkout_order_received_url();

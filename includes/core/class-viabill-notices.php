@@ -214,6 +214,13 @@ if ( ! class_exists( 'Viabill_Notices' ) ) {
      */
     private function save_to_db( $notifications ) {
       $serialized = maybe_serialize( $notifications );
+
+      // update_option() returns false when the value is unchanged, which is
+      // not an error, so treat an identical stored value as a successful save.
+      if ( get_option( self::DB_KEY ) === $serialized ) {
+        return true;
+      }
+
       if ( ! update_option( self::DB_KEY, $serialized ) ) {
         $this->logger->log( 'Failed to save ViaBill notices to the database.', 'error' );
         return false;

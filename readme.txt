@@ -4,7 +4,7 @@ Tags: viabill, woocommerce, gateway, payment
 Requires at least: 5.0
 Tested up to: 7.0.0
 Requires PHP: 5.6
-Stable tag: 1.1.83
+Stable tag: 1.1.84
 License: GPL v3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -33,6 +33,10 @@ ViaBill - WooCommerce is a plugin that allows you to make payments via ViaBill p
 For more installation options check the [official WordPress documentation](https://wordpress.org/support/article/managing-plugins/#manual-plugin-installation) about installing plugins.
 
 == Changelog ==
+= 1.1.84 =
+* Fixed a false "Failed to save ViaBill notices to the database." error logged when opening the ViaBill Notices page with no changes to save.
+* The transaction ID and order number sent to ViaBill are now stored on the order at checkout and reused for the callback signature check, capture, refund, cancel and status requests. This prevents signature mismatches when the order number changes after checkout, for example with a sequential order number plugin.
+
 = 1.1.83 =
 * Change the Viabill logos.
 
@@ -177,7 +181,6 @@ For more installation options check the [official WordPress documentation](https
 = 1.1.30 =
 * Try before you buy
 
-== Changelog ==
 = 1.1.25 =
 * Sanitize phone number
 
