@@ -154,7 +154,9 @@ if ( ! class_exists( 'Viabill_API' ) ) {
       $signature_p2 = $params['status'] . '#' . $params['time'] . '#' . get_option( 'viabill_secret', '' );
 
       $local_signature = hash( 'sha256', $signature_p1 . '#' . $signature_p2 );      
-      $is_match        = $local_signature === $params['signature'];
+      // Signatures are hex; compare case-insensitively, per the Merchant API docs.
+      $remote_signature = is_scalar( $params['signature'] ) ? strtolower( trim( (string) $params['signature'] ) ) : '';
+      $is_match         = hash_equals( $local_signature, $remote_signature );
 
       // Signed string for the log, with the secret replaced by a placeholder.
       $signature_p2_log = $params['status'] . '#' . $params['time'] . '#<secret>';
@@ -190,6 +192,12 @@ if ( ! class_exists( 'Viabill_API' ) ) {
           ),
           400
         );
+      }
+
+      // The Merchant API documents the field as 'order_number'; older
+      // callbacks used 'orderNumber'. Accept either.
+      if ( empty( $params['orderNumber'] ) && ! empty( $params['order_number'] ) ) {
+        $params['orderNumber'] = $params['order_number'];
       }
 
       // Check if required params received.
